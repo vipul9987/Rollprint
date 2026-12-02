@@ -260,7 +260,7 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
       setScanAlert({
         type: 'success',
         title: `Added: ${roll.materialName} (${roll.size}M × ${roll.rollLength}M)`,
-        detail: `Batch: ${roll.batchNumber} • Roll Barcode: ${roll.rollBarcode}`,
+        detail: `Batch: ${roll.batchNumber} • Roll: ${roll.rollNumber} • Code: ${roll.rollBarcode}`,
         barcode: roll.rollBarcode
       });
       setModalFeedback(`✅ Added: ${roll.rollBarcode}`);

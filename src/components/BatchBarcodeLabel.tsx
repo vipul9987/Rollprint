@@ -31,14 +31,8 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
   );
 
   const copiesArray = Array.from({ length: Math.min(Math.max(1, copiesCount), existingRolls.length) }, (_, idx) => {
-    const rollIndex = idx + 1;
     const existingRoll = existingRolls[idx];
-    const uniqueRollBarcode = existingRoll.rollBarcode;
-
-    return {
-      copyNum: rollIndex,
-      rollBarcode: uniqueRollBarcode
-    };
+    return existingRoll;
   });
   const labelPages = Array.from({ length: Math.ceil(copiesArray.length / 40) }, (_, page) =>
     copiesArray.slice(page * 40, (page + 1) * 40)
@@ -189,7 +183,13 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
             className="batch-barcode-sticker bg-white border border-slate-300 flex items-center justify-center select-none"
           >
             <QRCodeSVG className="batch-roll-qr" value={item.rollBarcode} size={160} level="M" marginSize={4} title={item.rollBarcode} />
-            <span className="batch-roll-code">{item.rollBarcode}</span>
+            <div className="batch-roll-details">
+              <div className="batch-roll-material">{item.materialName}</div>
+              <div>Batch: {item.batchNumber}</div>
+              <div>Width: {item.size} m</div>
+              <div>Roll: {item.rollNumber}</div>
+              <div className="batch-roll-code">{item.rollBarcode}</div>
+            </div>
           </div>
         ))}
       </div>

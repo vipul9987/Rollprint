@@ -116,15 +116,24 @@
   left: 0.5mm;
 }
 
-.batch-roll-code {
+.batch-roll-details {
   position: absolute;
   top: 19mm;
-  left: 13mm;
-  width: 48mm;
+  left: 17mm;
+  width: 52mm;
+  height: 16mm;
   transform: rotate(90deg);
   transform-origin: top left;
   color: #000;
-  font: bold 7pt/1 monospace;
-  white-space: nowrap;
-  text-align: center;
+  font: 6pt/2.6mm Arial, sans-serif;
+  overflow: hidden;
+}
+
+.batch-roll-material,
+.batch-roll-code {
+  font-weight: bold;
+}
+
+.batch-roll-code {
+  font-family: monospace;
 }
