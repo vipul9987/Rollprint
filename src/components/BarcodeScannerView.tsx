@@ -327,7 +327,7 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
         await videoRef.current.play();
 
         const hints = new Map<DecodeHintType, any>();
-        hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.CODE_128]);
+        hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128]);
         const video = videoRef.current;
         const reader = new BrowserMultiFormatReader(hints);
         const canvas = document.createElement('canvas');
@@ -402,7 +402,8 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
         if (Detector?.getSupportedFormats) {
           try {
             const formats: string[] = await Detector.getSupportedFormats();
-            if (formats.includes('code_128')) nativeDetector = new Detector({ formats: ['code_128'] });
+            const supportedFormats = ['qr_code', 'code_128'].filter((format) => formats.includes(format));
+            if (supportedFormats.length) nativeDetector = new Detector({ formats: supportedFormats });
           } catch {
             // Use the canvas decoder below.
           }
@@ -528,7 +529,7 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
     setModalFeedback('Reading barcode from photo…');
     try {
       const hints = new Map<DecodeHintType, any>();
-      hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF]);
+      hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF]);
       hints.set(DecodeHintType.TRY_HARDER, true);
       const reader = new BrowserMultiFormatReader(hints);
       const imgUrl = URL.createObjectURL(file);
@@ -1103,15 +1104,13 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
                   className="w-full h-full object-cover"
                 />
 
-                {/* CODE128 Linear Reticle */}
+                {/* QR and legacy barcode reticle */}
                 <div className="absolute inset-0 pointer-events-none flex items-center justify-center p-6">
-                  <div className="relative w-64 h-32 border-2 border-[#D4A84B]/70 rounded-xl flex items-center justify-center shadow-lg">
+                  <div className="relative w-48 h-48 border-2 border-[#D4A84B]/70 rounded-xl flex items-center justify-center shadow-lg">
                     <div className="absolute top-0 left-0 w-4 h-4 border-t-3 border-l-3 border-[#D4A84B]" />
                     <div className="absolute top-0 right-0 w-4 h-4 border-t-3 border-r-3 border-[#D4A84B]" />
                     <div className="absolute bottom-0 left-0 w-4 h-4 border-b-3 border-l-3 border-[#D4A84B]" />
                     <div className="absolute bottom-0 right-0 w-4 h-4 border-b-3 border-r-3 border-[#D4A84B]" />
-                    {/* Animated laser guide */}
-                    <div className="w-full h-0.5 bg-red-500 shadow-[0_0_8px_#ef4444] animate-pulse" />
                   </div>
                 </div>
 

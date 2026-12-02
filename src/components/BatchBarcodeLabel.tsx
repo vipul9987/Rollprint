@@ -1,25 +1,24 @@
-import React, { useEffect, useRef, useState } from 'react';
-import JsBarcode from 'jsbarcode';
+import React, { useEffect, useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { Printer, X, Plus, Minus, CheckCircle2 } from 'lucide-react';
-import { MatrixBatch } from '../types/inventory';
-import { getStoredInventoryRolls, generateRollBarcode } from '../data/rollDatabase';
+import { InventoryRoll, MatrixBatch } from '../types/inventory';
 
 interface BatchBarcodeLabelProps {
   batch: MatrixBatch;
   rollCopies?: number; // How many roll copies received (e.g. 10 rolls = 10 labels)
+  inventoryRolls: InventoryRoll[];
   onClose?: () => void;
 }
 
 export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
   batch,
   rollCopies = 1,
+  inventoryRolls,
   onClose
 }) => {
   const batchCode = (batch.batchNumber || batch.barcodeValue || '').trim();
   const defaultCopies = Math.max(1, rollCopies);
   const [copiesCount, setCopiesCount] = useState<number>(defaultCopies);
-
-  const barcodeCanvasRefs = useRef<(SVGSVGElement | null)[]>([]);
 
   // Sync if rollCopies prop changes
   useEffect(() => {
@@ -27,16 +26,14 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
   }, [rollCopies]);
 
   // Retrieve actual physical rolls for this batch
-  const existingRolls = getStoredInventoryRolls().filter(
+  const existingRolls = inventoryRolls.filter(
     (r) => r.batchNumber.toUpperCase() === batchCode.toUpperCase()
   );
 
-  const copiesArray = Array.from({ length: Math.max(1, copiesCount) }, (_, idx) => {
+  const copiesArray = Array.from({ length: Math.min(Math.max(1, copiesCount), existingRolls.length) }, (_, idx) => {
     const rollIndex = idx + 1;
     const existingRoll = existingRolls[idx];
-    const uniqueRollBarcode = existingRoll
-      ? existingRoll.rollBarcode
-      : generateRollBarcode(batchCode, rollIndex);
+    const uniqueRollBarcode = existingRoll.rollBarcode;
 
     return {
       copyNum: rollIndex,
@@ -47,41 +44,9 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
     copiesArray.slice(page * 40, (page + 1) * 40)
   );
 
-  // Render CODE128 barcode onto each SVG ref
-  // CRITICAL RULE: Every physical roll has its OWN unique barcode!
-  useEffect(() => {
-    if (!batchCode) return;
-
-    copiesArray.forEach((item, idx) => {
-      const svgEl = barcodeCanvasRefs.current[idx];
-      if (svgEl) {
-        try {
-          while (svgEl.firstChild) {
-            svgEl.removeChild(svgEl.firstChild);
-          }
-          JsBarcode(svgEl, item.rollBarcode, {
-            format: 'CODE128',
-            width: 1,
-            height: 22,
-            margin: 2,
-            displayValue: true,
-            text: item.rollBarcode,
-            fontSize: 8.5,
-            textMargin: 1,
-            background: '#ffffff',
-            lineColor: '#000000',
-            font: 'monospace',
-            fontOptions: 'bold'
-          });
-        } catch (err) {
-          console.error('JsBarcode roll label generation error:', err);
-        }
-      }
-    });
-  }, [batchCode, copiesCount, copiesArray.map((c) => c.rollBarcode).join(',')]);
-
   // Print all roll copies in batch (e.g. 10 labels for 10 rolls)
   const handlePrintAll = () => {
+    if (existingRolls.length < defaultCopies) return;
     setCopiesCount(defaultCopies);
     setTimeout(() => {
       window.print();
@@ -90,6 +55,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
 
   // Print 1 label for testing / single roll reprinting
   const handlePrintOne = () => {
+    if (!existingRolls.length) return;
     setCopiesCount(1);
     setTimeout(() => {
       window.print();
@@ -98,6 +64,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
 
   // Print current selected copies
   const handlePrintCurrent = () => {
+    if (copiesArray.length < copiesCount) return;
     window.print();
   };
 
@@ -109,7 +76,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
           <div>
             <div className="flex items-center space-x-2">
               <span className="text-xs font-black uppercase tracking-wider text-amber-400">
-                Individual Roll Barcode Stickers
+                Individual Roll QR Stickers
               </span>
               <span className="font-mono text-xs font-black bg-amber-400/20 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-full">
                 Batch: {batchCode}
@@ -140,6 +107,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
             <button
               type="button"
               onClick={handlePrintAll}
+              disabled={existingRolls.length < defaultCopies}
               className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-black flex items-center space-x-1.5 shadow-md transition-all active:scale-98 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
@@ -151,6 +119,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
             <button
               type="button"
               onClick={handlePrintOne}
+              disabled={!existingRolls.length}
               className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all active:scale-98 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5 text-amber-400" />
@@ -161,6 +130,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
               <button
                 type="button"
                 onClick={handlePrintCurrent}
+                disabled={copiesArray.length < copiesCount}
                 className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-sm transition-all cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -200,30 +170,28 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
         <div className="flex items-center space-x-2 text-[11px] text-slate-300 bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700/60">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>
-            <strong>A4 40-label sheet (18 &times; 73 mm):</strong> Every physical roll in this batch receives its <strong>OWN UNIQUE BARCODE</strong>. One barcode never represents multiple rolls.
+            <strong>A4 40-label sheet (18 &times; 73 mm):</strong> Every physical roll receives its own QR code containing its existing roll ID.
           </span>
         </div>
+        {existingRolls.length < defaultCopies && (
+          <p className="text-xs text-amber-300" role="alert">
+            Only {existingRolls.length} of {defaultCopies} roll records are loaded for this batch. Refresh inventory before printing labels.
+          </p>
+        )}
       </div>
 
       {/* Ten columns by four rows on each A4 sheet. */}
       {labelPages.map((page, pageIndex) => (
       <div key={pageIndex} className="batch-sticker-grid bg-slate-100 border border-slate-200 overflow-x-auto print:bg-white print:border-none">
-        {page.map((item, pageItemIndex) => {
-          const idx = pageIndex * 40 + pageItemIndex;
-          return (
+        {page.map((item) => (
           <div
-            key={item.copyNum}
+            key={item.rollBarcode}
             className="batch-barcode-sticker bg-white border border-slate-300 flex items-center justify-center select-none"
           >
-            {/* ONLY the genuine CODE128 barcode with unique Roll Barcode centered below */}
-            <svg
-              ref={(el) => {
-                barcodeCanvasRefs.current[idx] = el;
-              }}
-            />
+            <QRCodeSVG className="batch-roll-qr" value={item.rollBarcode} size={160} level="M" marginSize={4} title={item.rollBarcode} />
+            <span className="batch-roll-code">{item.rollBarcode}</span>
           </div>
-          );
-        })}
+        ))}
       </div>
       ))}
     </div>

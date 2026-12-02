@@ -78,14 +78,17 @@
     align-items: center !important;
     justify-content: center !important;
     overflow: hidden !important;
+    position: relative !important;
   }
-  .batch-barcode-sticker svg {
-    width: 68mm !important;
-    height: auto !important;
+  .batch-barcode-sticker .batch-roll-qr {
+    width: 17mm !important;
+    height: 17mm !important;
     max-width: none !important;
-    max-height: 15mm !important;
     flex: none !important;
-    transform: rotate(90deg) !important;
+    transform: none !important;
+    position: absolute !important;
+    top: 0.5mm !important;
+    left: 0.5mm !important;
     display: block !important;
   }
 }
@@ -102,12 +105,26 @@
   width: 18mm;
   height: 73mm;
   overflow: hidden;
+  position: relative;
 }
 
-.batch-barcode-sticker svg {
-  width: 68mm;
-  max-width: none;
-  max-height: 15mm;
-  flex: none;
+.batch-barcode-sticker .batch-roll-qr {
+  width: 17mm;
+  height: 17mm;
+  position: absolute;
+  top: 0.5mm;
+  left: 0.5mm;
+}
+
+.batch-roll-code {
+  position: absolute;
+  top: 19mm;
+  left: 13mm;
+  width: 48mm;
   transform: rotate(90deg);
+  transform-origin: top left;
+  color: #000;
+  font: bold 7pt/1 monospace;
+  white-space: nowrap;
+  text-align: center;
 }

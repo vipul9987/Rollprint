@@ -4858,6 +4858,7 @@ export default function App() {
             <BatchBarcodeLabel
               batch={activeBatchForPrint.batch}
               rollCopies={activeBatchForPrint.copies}
+              inventoryRolls={inventoryRolls}
               onClose={() => setActiveBatchForPrint(null)}
             />
           </div>

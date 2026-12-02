@@ -39,6 +39,7 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
       try {
         const html5QrCode = new Html5Qrcode(elementId, {
           formatsToSupport: [
+            Html5QrcodeSupportedFormats.QR_CODE,
             Html5QrcodeSupportedFormats.CODE_128
           ],
           verbose: false
@@ -115,6 +116,7 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
         scannerRef.current ||
         new Html5Qrcode(elementId, {
           formatsToSupport: [
+            Html5QrcodeSupportedFormats.QR_CODE,
             Html5QrcodeSupportedFormats.CODE_128
           ],
           verbose: false
