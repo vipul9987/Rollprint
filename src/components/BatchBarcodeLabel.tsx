@@ -184,7 +184,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
           >
             <QRCodeSVG className="batch-roll-qr" value={item.rollBarcode} size={160} level="M" marginSize={4} title={item.rollBarcode} />
             <div className="batch-roll-details">
-              <div className="batch-roll-material"><strong className="batch-roll-nickname">{item.materialName.trim().slice(0, 3).toUpperCase()}</strong> {item.materialName}</div>
+              <div className="batch-roll-material">{item.materialName}</div>
               <div className="batch-roll-code">{item.rollBarcode}</div>
             </div>
           </div>
