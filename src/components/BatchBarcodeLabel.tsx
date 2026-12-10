@@ -12,17 +12,20 @@ interface BatchBarcodeLabelProps {
 }
 
 const alignmentFields = [
-  ['left', 'First sticker left', 15, 30],
-  ['top', 'First sticker top', 2.5, 20],
-  ['column', 'Column spacing', 18, 25],
-  ['row', 'Row spacing', 73, 85]
+  ['left', 'First sticker left', 15, 0, 30],
+  ['top', 'First sticker top', 2.5, 0, 20],
+  ['column', 'Column spacing', 18, 18, 25],
+  ['row', 'Row spacing', 73, 73, 85],
+  ['artworkX', 'Artwork left / right', 0, -0.5, 0.5],
+  ['artworkY', 'Artwork up / down', 0, -0.5, 1.5],
+  ['qrSize', 'QR size', 17, 14, 17]
 ] as const;
 
 function readAlignment() {
   try {
     const saved = JSON.parse(localStorage.getItem('rollprint-label-alignment') || '{}');
-    return alignmentFields.map(([key, , fallback, max]) =>
-      Number.isFinite(saved?.[key]) && saved[key] >= (key === 'column' || key === 'row' ? fallback : 0) && saved[key] <= max
+    return alignmentFields.map(([key, , fallback, min, max]) =>
+      Number.isFinite(saved?.[key]) && saved[key] >= min && saved[key] <= max
         ? saved[key] as number : fallback
     );
   } catch {
@@ -41,7 +44,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
   const [copiesCount, setCopiesCount] = useState<number>(defaultCopies);
   const [alignment, setAlignment] = useState(readAlignment);
   const [printingGuide, setPrintingGuide] = useState(false);
-  const [left, top, column, row] = alignment;
+  const [left, top, column, row, artworkX, artworkY, qrSize] = alignment;
   const fitsSheet = left + 9 * column + 18 <= 210 && top + 3 * row + 73 <= 297;
 
   useEffect(() => {
@@ -64,7 +67,10 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
 
   const stickerPosition = (index: number): React.CSSProperties => ({
     '--sticker-x': `${left - 15 + index % 10 * (column - 18)}mm`,
-    '--sticker-y': `${top - 2.5 + Math.floor(index / 10) * (row - 73)}mm`
+    '--sticker-y': `${top - 2.5 + Math.floor(index / 10) * (row - 73)}mm`,
+    '--artwork-x': `${artworkX}mm`,
+    '--artwork-y': `${artworkY}mm`,
+    '--roll-qr-size': `${qrSize}mm`
   } as React.CSSProperties);
 
   // Sync if rollCopies prop changes
@@ -211,15 +217,15 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
           <summary className="cursor-pointer font-semibold">Print alignment</summary>
           <p className="mt-2 text-slate-300">Print a guide on plain A4 at Actual Size (100%), with headers and footers off. Hold it against the sticker sheet. Measure from the paper edge to the first sticker, and from the start of one sticker to the start of the next.</p>
           <div className="my-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {alignmentFields.map(([key, label, fallback, max], index) => (
+            {alignmentFields.map(([key, label, , min, max], index) => (
               <label key={key} className="grid gap-1">
                 {label} (mm)
-                <input type="number" step="0.1" min={index < 2 ? 0 : fallback} max={max}
+                <input type="number" step="0.1" min={min} max={max}
                   defaultValue={alignment[index]}
                   onBlur={(event) => {
                     const input = event.currentTarget;
                     const value = Number.isFinite(input.valueAsNumber)
-                      ? Math.min(max, Math.max(index < 2 ? 0 : fallback, input.valueAsNumber))
+                      ? Math.min(max, Math.max(min, input.valueAsNumber))
                       : alignment[index];
                     input.value = String(value);
                     updateAlignment(index, value);
