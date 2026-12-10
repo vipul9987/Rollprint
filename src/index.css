@@ -79,6 +79,13 @@
     justify-content: center !important;
     overflow: hidden !important;
     position: relative !important;
+    left: var(--sticker-x, 0mm);
+    top: var(--sticker-y, 0mm);
+  }
+  .batch-barcode-sticker.batch-alignment-guide {
+    outline: 1px solid black;
+    outline-offset: -1px;
+    color: black;
   }
   .batch-barcode-sticker .batch-roll-qr {
     width: 17mm !important;

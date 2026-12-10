@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { Printer, X, Plus, Minus, CheckCircle2 } from 'lucide-react';
 import { InventoryRoll, MatrixBatch } from '../types/inventory';
@@ -10,6 +11,25 @@ interface BatchBarcodeLabelProps {
   onClose?: () => void;
 }
 
+const alignmentFields = [
+  ['left', 'First sticker left', 15, 30],
+  ['top', 'First sticker top', 2.5, 20],
+  ['column', 'Column spacing', 18, 25],
+  ['row', 'Row spacing', 73, 85]
+] as const;
+
+function readAlignment() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('rollprint-label-alignment') || '{}');
+    return alignmentFields.map(([key, , fallback, max]) =>
+      Number.isFinite(saved?.[key]) && saved[key] >= (key === 'column' || key === 'row' ? fallback : 0) && saved[key] <= max
+        ? saved[key] as number : fallback
+    );
+  } catch {
+    return alignmentFields.map(([, , fallback]) => fallback);
+  }
+}
+
 export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
   batch,
   rollCopies = 1,
@@ -19,6 +39,33 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
   const batchCode = (batch.batchNumber || batch.barcodeValue || '').trim();
   const defaultCopies = Math.max(1, rollCopies);
   const [copiesCount, setCopiesCount] = useState<number>(defaultCopies);
+  const [alignment, setAlignment] = useState(readAlignment);
+  const [printingGuide, setPrintingGuide] = useState(false);
+  const [left, top, column, row] = alignment;
+  const fitsSheet = left + 9 * column + 18 <= 210 && top + 3 * row + 73 <= 297;
+
+  useEffect(() => {
+    const clearGuide = () => setPrintingGuide(false);
+    window.addEventListener('afterprint', clearGuide);
+    return () => window.removeEventListener('afterprint', clearGuide);
+  }, []);
+
+  const updateAlignment = (index: number, value: number) => {
+    const next = alignment.map((current, i) => i === index ? value : current);
+    setAlignment(next);
+    try {
+      localStorage.setItem('rollprint-label-alignment', JSON.stringify(
+        Object.fromEntries(alignmentFields.map(([key], i) => [key, next[i]]))
+      ));
+    } catch {
+      // Printing still works when browser storage is unavailable.
+    }
+  };
+
+  const stickerPosition = (index: number): React.CSSProperties => ({
+    '--sticker-x': `${left - 15 + index % 10 * (column - 18)}mm`,
+    '--sticker-y': `${top - 2.5 + Math.floor(index / 10) * (row - 73)}mm`
+  } as React.CSSProperties);
 
   // Sync if rollCopies prop changes
   useEffect(() => {
@@ -40,7 +87,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
 
   // Print all roll copies in batch (e.g. 10 labels for 10 rolls)
   const handlePrintAll = () => {
-    if (existingRolls.length < defaultCopies) return;
+    if (!fitsSheet || existingRolls.length < defaultCopies) return;
     setCopiesCount(defaultCopies);
     setTimeout(() => {
       window.print();
@@ -49,7 +96,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
 
   // Print 1 label for testing / single roll reprinting
   const handlePrintOne = () => {
-    if (!existingRolls.length) return;
+    if (!fitsSheet || !existingRolls.length) return;
     setCopiesCount(1);
     setTimeout(() => {
       window.print();
@@ -58,7 +105,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
 
   // Print current selected copies
   const handlePrintCurrent = () => {
-    if (copiesArray.length < copiesCount) return;
+    if (!fitsSheet || copiesArray.length < copiesCount) return;
     window.print();
   };
 
@@ -101,7 +148,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
             <button
               type="button"
               onClick={handlePrintAll}
-              disabled={existingRolls.length < defaultCopies}
+              disabled={!fitsSheet || existingRolls.length < defaultCopies}
               className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-black flex items-center space-x-1.5 shadow-md transition-all active:scale-98 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
@@ -113,7 +160,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
             <button
               type="button"
               onClick={handlePrintOne}
-              disabled={!existingRolls.length}
+              disabled={!fitsSheet || !existingRolls.length}
               className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all active:scale-98 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5 text-amber-400" />
@@ -124,7 +171,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
               <button
                 type="button"
                 onClick={handlePrintCurrent}
-                disabled={copiesArray.length < copiesCount}
+                disabled={!fitsSheet || copiesArray.length < copiesCount}
                 className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-sm transition-all cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -160,6 +207,38 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
           </div>
         </div>
 
+        <details className="rounded-lg border border-slate-700 p-3 text-xs">
+          <summary className="cursor-pointer font-semibold">Print alignment</summary>
+          <p className="mt-2 text-slate-300">Print a guide on plain A4 at Actual Size (100%), with headers and footers off. Hold it against the sticker sheet. Measure from the paper edge to the first sticker, and from the start of one sticker to the start of the next.</p>
+          <div className="my-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {alignmentFields.map(([key, label, fallback, max], index) => (
+              <label key={key} className="grid gap-1">
+                {label} (mm)
+                <input type="number" step="0.1" min={index < 2 ? 0 : fallback} max={max}
+                  defaultValue={alignment[index]}
+                  onBlur={(event) => {
+                    const input = event.currentTarget;
+                    const value = Number.isFinite(input.valueAsNumber)
+                      ? Math.min(max, Math.max(index < 2 ? 0 : fallback, input.valueAsNumber))
+                      : alignment[index];
+                    input.value = String(value);
+                    updateAlignment(index, value);
+                  }}
+                  className="w-full rounded border border-slate-600 bg-slate-800 px-2 py-1"
+                />
+              </label>
+            ))}
+          </div>
+          {!fitsSheet && <p role="alert" className="mb-2 text-amber-300">These measurements put stickers outside A4. Check the starting position and spacing.</p>}
+          <button type="button" disabled={!fitsSheet} className="rounded bg-slate-700 px-3 py-2 disabled:opacity-50"
+            onClick={() => {
+              flushSync(() => setPrintingGuide(true));
+              window.print();
+            }}>
+            Print alignment guide
+          </button>
+        </details>
+
         {/* Informational reassurance banner regarding minimal physical label */}
         <div className="flex items-center space-x-2 text-[11px] text-slate-300 bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700/60">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -175,11 +254,20 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
       </div>
 
       {/* Ten columns by four rows on each A4 sheet. */}
-      {labelPages.map((page, pageIndex) => (
+      {printingGuide ? (
+        <div className="batch-sticker-grid">
+          {Array.from({ length: 40 }, (_, index) => (
+            <div key={index} style={stickerPosition(index)} className="batch-barcode-sticker batch-alignment-guide">
+              {index + 1}
+            </div>
+          ))}
+        </div>
+      ) : labelPages.map((page, pageIndex) => (
       <div key={pageIndex} className="batch-sticker-grid bg-slate-100 border border-slate-200 overflow-x-auto print:bg-white print:border-none">
-        {page.map((item) => (
+        {page.map((item, index) => (
           <div
             key={item.rollBarcode}
+            style={stickerPosition(index)}
             className="batch-barcode-sticker bg-white border border-slate-300 flex items-center justify-center select-none"
           >
             <QRCodeSVG className="batch-roll-qr" value={item.rollBarcode} size={160} level="M" marginSize={4} title={item.rollBarcode} />
