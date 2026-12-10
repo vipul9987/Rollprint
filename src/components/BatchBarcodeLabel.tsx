@@ -66,8 +66,8 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
   };
 
   const stickerPosition = (index: number): React.CSSProperties => ({
-    '--sticker-x': `${left - 15 + index % 10 * (column - 18)}mm`,
-    '--sticker-y': `${top - 2.5 + Math.floor(index / 10) * (row - 73)}mm`,
+    '--sticker-x': `${left + (index % 10) * column}mm`,
+    '--sticker-y': `${top + Math.floor(index / 10) * row}mm`,
     '--artwork-x': `${artworkX}mm`,
     '--artwork-y': `${artworkY}mm`,
     '--roll-qr-size': `${qrSize}mm`
@@ -116,7 +116,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 print:space-y-0">
       {/* Control bar & print actions (strictly hidden during actual print) */}
       <div className="p-4 bg-slate-900 text-white rounded-2xl shadow-lg print:hidden space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">

@@ -2367,7 +2367,7 @@ export default function App() {
   // MAIN VIEW
   // -------------------------------------------------------------
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col font-sans print:block print:min-h-0">
       {/* Toast Notification */}
       {notification && (
         <div className="fixed top-4 right-4 z-50 transition-all max-w-md print:hidden">
@@ -4853,8 +4853,8 @@ export default function App() {
 
       {/* Batch Barcode Label Print Modal / Dialog (Prompted after Stock IN or opened manually) */}
       {activeBatchForPrint && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 print:p-0 print:static print:bg-white print:z-auto">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-300 max-w-4xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 print:p-0 print:border-none print:shadow-none print:max-w-none print:max-h-none">
+        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 print:block print:p-0 print:static print:bg-white print:z-auto">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-300 max-w-4xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 print:overflow-visible print:p-0 print:border-none print:shadow-none print:max-w-none print:max-h-none">
             <BatchBarcodeLabel
               batch={activeBatchForPrint.batch}
               rollCopies={activeBatchForPrint.copies}
