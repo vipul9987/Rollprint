@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { Printer, X, Plus, Minus, CheckCircle2 } from 'lucide-react';
 import { InventoryRoll, MatrixBatch } from '../types/inventory';
+import { generateLabelPDF } from '../utils/labelPdfGenerator';
 
 interface BatchBarcodeLabelProps {
   batch: MatrixBatch;
@@ -12,10 +13,10 @@ interface BatchBarcodeLabelProps {
 }
 
 const alignmentFields = [
-  ['left', 'First sticker left', 13, 0, 30],
-  ['top', 'First sticker top', 1, 0, 20],
-  ['column', 'Column spacing', 18.4, 18, 25],
-  ['row', 'Row spacing', 73.5, 73, 85],
+  ['left', 'First sticker left', 15, 0, 30],
+  ['top', 'First sticker top', 2.5, 0, 20],
+  ['column', 'Column spacing', 18, 18, 25],
+  ['row', 'Row spacing', 73, 73, 85],
   ['artworkX', 'Artwork left / right', 0, -0.5, 0.5],
   ['artworkY', 'Artwork up / down', 0, -0.5, 1.5],
   ['qrSize', 'QR size', 17, 14, 17]
@@ -91,28 +92,28 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
     copiesArray.slice(page * 40, (page + 1) * 40)
   );
 
+  const pdfAlignment = { left, top, column, row, qrSize };
+
   // Print all roll copies in batch (e.g. 10 labels for 10 rolls)
   const handlePrintAll = () => {
     if (!fitsSheet || existingRolls.length < defaultCopies) return;
     setCopiesCount(defaultCopies);
-    setTimeout(() => {
-      window.print();
-    }, 60);
+    const rollsToPrint = existingRolls.slice(0, defaultCopies);
+    generateLabelPDF(rollsToPrint, pdfAlignment);
   };
 
   // Print 1 label for testing / single roll reprinting
   const handlePrintOne = () => {
     if (!fitsSheet || !existingRolls.length) return;
     setCopiesCount(1);
-    setTimeout(() => {
-      window.print();
-    }, 60);
+    generateLabelPDF([existingRolls[0]], pdfAlignment);
   };
 
   // Print current selected copies
   const handlePrintCurrent = () => {
     if (!fitsSheet || copiesArray.length < copiesCount) return;
-    window.print();
+    const rollsToPrint = existingRolls.slice(0, copiesCount);
+    generateLabelPDF(rollsToPrint, pdfAlignment);
   };
 
   return (
