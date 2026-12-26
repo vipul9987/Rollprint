@@ -12,10 +12,10 @@ interface BatchBarcodeLabelProps {
 }
 
 const alignmentFields = [
-  ['left', 'First sticker left', 15, 0, 30],
-  ['top', 'First sticker top', 2.5, 0, 20],
-  ['column', 'Column spacing', 18, 18, 25],
-  ['row', 'Row spacing', 73, 73, 85],
+  ['left', 'First sticker left', 13, 0, 30],
+  ['top', 'First sticker top', 1, 0, 20],
+  ['column', 'Column spacing', 18.4, 18, 25],
+  ['row', 'Row spacing', 73.5, 73, 85],
   ['artworkX', 'Artwork left / right', 0, -0.5, 0.5],
   ['artworkY', 'Artwork up / down', 0, -0.5, 1.5],
   ['qrSize', 'QR size', 17, 14, 17]
@@ -23,7 +23,7 @@ const alignmentFields = [
 
 function readAlignment() {
   try {
-    const saved = JSON.parse(localStorage.getItem('rollprint-label-alignment') || '{}');
+    const saved = JSON.parse(localStorage.getItem('rollprint-label-alignment-v2') || '{}');
     return alignmentFields.map(([key, , fallback, min, max]) =>
       Number.isFinite(saved?.[key]) && saved[key] >= min && saved[key] <= max
         ? saved[key] as number : fallback
@@ -57,7 +57,7 @@ export const BatchBarcodeLabel: React.FC<BatchBarcodeLabelProps> = ({
     const next = alignment.map((current, i) => i === index ? value : current);
     setAlignment(next);
     try {
-      localStorage.setItem('rollprint-label-alignment', JSON.stringify(
+      localStorage.setItem('rollprint-label-alignment-v2', JSON.stringify(
         Object.fromEntries(alignmentFields.map(([key], i) => [key, next[i]]))
       ));
     } catch {

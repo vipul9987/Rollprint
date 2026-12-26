@@ -4853,8 +4853,8 @@ export default function App() {
 
       {/* Batch Barcode Label Print Modal / Dialog (Prompted after Stock IN or opened manually) */}
       {activeBatchForPrint && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 print:block print:p-0 print:static print:bg-white print:z-auto">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-300 max-w-4xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 print:overflow-visible print:p-0 print:border-none print:shadow-none print:max-w-none print:max-h-none">
+        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 print:block print:p-0 print:m-0 print:static print:bg-transparent print:z-auto print:inset-auto print:w-auto print:h-auto print:overflow-visible print:border-0 print:shadow-none print:rounded-none print:backdrop-blur-none">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-300 max-w-4xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 print:overflow-visible print:p-0 print:m-0 print:border-none print:shadow-none print:max-w-none print:max-h-none print:w-auto print:h-auto print:rounded-none print:static">
             <BatchBarcodeLabel
               batch={activeBatchForPrint.batch}
               rollCopies={activeBatchForPrint.copies}

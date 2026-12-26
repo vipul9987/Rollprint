@@ -33,25 +33,58 @@
 }
 
 @media print {
-  body {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
     background: white !important;
     color: black !important;
-    margin: 0 !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
   }
-  .no-print, header, nav, button:not(.printable-action) {
+
+  /* Neutralize EVERY ancestor of the sticker grid so nothing shifts it */
+  *:has(.batch-sticker-grid) {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    max-width: none !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    inset: auto !important;
+    transform: none !important;
+    float: none !important;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  /* Hide everything not needed for print */
+  .no-print, header, nav, footer,
+  button:not(.printable-action) {
     display: none !important;
   }
   .print-only {
     display: block !important;
   }
+
   /* A4 sheet with 40 portrait stickers: 10 columns × 4 rows, 18 × 73 mm. */
-  @page {
-    size: A4 portrait;
-    margin: 0;
-  }
   .batch-sticker-grid {
     display: block !important;
-    position: relative;
+    position: relative !important;
     width: 210mm !important;
     height: 297mm !important;
     padding: 0 !important;
